@@ -25,6 +25,9 @@ Use the narrowest correct location:
 - Put one-version shared Java in `<mc>/common/src/main`.
 - Put one-version shared config helpers in `<mc>/common/src/config`.
 - Put loader startup code in `<mc>/fabric`, `<mc>/forge`, or `<mc>/neo`.
+- Keep standalone 1.7.10 Forge code and build configuration in
+  `1.7.10/forge`; it uses GTNHGradle and does not share a `1.7.10/common`
+  project.
 - Put Fabric client-only code in `<mc>/fabric/src/client`.
 - Put loader client config UI code in `src/configClient` where that project has
   the source set.
@@ -61,6 +64,8 @@ Keep edits small and paired:
 - If adding a project, update `settings.gradle.kts` and make sure the project
   name follows `<mc>-<loader>` or `<mc>-common`, with its directory under
   `<mc>/<loader>` or `<mc>/common`.
+- Set `ciRequiresCommon=false` only for a deliberately standalone loader
+  project. The existing example is `1.7.10-forge`.
 
 Do not edit generated build outputs.
 
@@ -75,6 +80,7 @@ Run the narrowest build first:
 Examples:
 
 ```bash
+./gradlew :1.7.10-forge:build
 ./gradlew :1.20.1-fabric:build
 ./gradlew :1.20.1-forge:build
 ./gradlew :26.1-neo:build
@@ -86,12 +92,44 @@ For shared changes, build representative downstream projects:
 ./gradlew :1.18.2-forge:build :1.20.1-fabric:build :26.1-neo:build
 ```
 
+For resource composition changes, run the Kotlin/Gradle TestKit regression test
+with a JDK supported by the Gradle wrapper available through `JAVA_HOME`:
+
+```bash
+./gradlew -p buildSrc test --configuration-cache --no-daemon --max-workers=1
+```
+
+This checks project/source-set precedence, jar/development/source-resource
+agreement (including the expected classes), optional config, stale output removal,
+and configuration cache reuse with one worker and project parallelism disabled.
+The test runs through the standard `buildSrc` `test`/`check` tasks without
+configuring the repository's Minecraft projects and does not require Python.
+Also build and exercise actual runs for Legacy LexForge, ForgeGradle 7, NeoForge,
+and both Fabric Loom modes;
+the fixture does not launch Minecraft or test loader-specific run integration.
+
 For CI matrix or project inclusion changes:
 
 ```bash
 ./gradlew --configuration-cache --no-daemon writeCiBuildMatrix
 cat build/ci/build-matrix.json
 ```
+
+For publishing changes, configure a dry run against an existing GitHub Release
+and limit it to one platform while iterating:
+
+```bash
+./gradlew publishMods \
+  -PpublishGitHubRepository=owner/repository \
+  -PpublishTag=v1.0.0 \
+  -PpublishProjects=1.21.1-fabric \
+  -PpublishDestination=modrinth \
+  -PpublishDryRun=true
+```
+
+The build downloads release metadata and assets directly through the GitHub
+REST API. Public releases require no local GitHub CLI or token; set
+`GITHUB_TOKEN` for private repositories or authenticated API access.
 
 For Forge or NeoForge game test server support:
 
@@ -117,9 +155,12 @@ must have:
 
 - a valid `minecraftVersion`;
 - a loader suffix of `fabric`, `forge`, or `neo`;
-- a matching `<minecraftVersion>-common` project;
+- a matching `<minecraftVersion>-common` project unless it explicitly sets
+  `ciRequiresCommon=false`;
 - a numeric `javaVersion` when set;
 - buildable jars under the configured project directory's `build/libs`;
+- `platformArtifacts` metadata naming the main jar task and, when generated,
+  the sources jar task;
 - optional runtime jars staged by `collectCiRuntimeMods`.
 
 Run `writeCiBuildMatrix` whenever those assumptions might have changed.

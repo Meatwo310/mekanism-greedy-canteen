@@ -1,21 +1,26 @@
 # custom-mdk template guide
 
+[English](README.md) | [日本語](README.ja.md)
+
 A Minecraft mod template for multi-version and multi-loader development, powered by a single Gradle multi-project build. It includes Kotlin DSL build logic, shared source sets, Mixin support, Parchment mappings where available, generated mod metadata, versioned artifact names, Java toolchain management, runtime mod staging, and GitHub Actions for build workflows.
 
 ## Supported Platforms
 
-| Minecraft | Fabric | LexForge | NeoForge | Quilt |
-|-----------|:------:|:--------:|:--------:|:-----:|
-| <1.18.2   |   🚫   |    🚫    |    -     |  🚫   |
-| 1.18.2    |   ✅   |    ✅    |    -     |  🚫   |
-| 1.19.2    |   ✅   |    ✅    |    -     |  🚫   |
-| 1.20.1    |   ✅   |    ✅    |    🚫    |  🚫   |
-| 1.21.1    |   ✅   |    ✅    |    ✅    |  🚫   |
-| 1.21.8    |   ✅   |    ✅    |    ❌    |  🚫   |
-| 1.21.11   |   ✅   |    ✅    |    ❌    |  🚫   |
-| 26.1      |   ✅   |    ❌    |    ✅    |  🚫   |
-| 26.1.2    |   🌟   |    ❌    |    🌟    |  🚫   |
-| 26.2      |   ✅   |    🚫    |    ✅    |  🚫   |
+| Minecraft | Fabric | LexForge | NeoForge |
+|-----------|:------:|:--------:|:--------:|
+| 1.7.10    |   🚫   |    ✅    |    -     |
+| 1.12.2    |   🚫   |    ⏳    |    -     |
+| 1.16.5    |   🚫   |    🚫    |    -     |
+| 1.18.2    |   ✅   |    ✅    |    -     |
+| 1.19.2    |   ✅   |    ✅    |    -     |
+| 1.20.1    |   ✅   |    ✅    |    🚫    |
+| 1.21.1    |   ✅   |    ✅    |    ✅    |
+| 1.21.8    |   ✅   |    ✅    |    ❌    |
+| 1.21.11   |   ✅   |    ✅    |    ❌    |
+| 26.1      |   ✅   |    ❌    |    ✅    |
+| 26.1.2    |   🌟   |    ❌    |    🌟    |
+| 26.2      |   ✅   |    🚫    |    ✅    |
+| 26.3      |   ✅   |    🚫    |    ✅    |
 
 🌟 Primary support | ✅ Supported | 🚧 Partial support | ⏳ Planned | ❌ Not supported yet | 🚫 Unsupported
 
@@ -25,11 +30,12 @@ LLM agents and automation should also read [MDK Agent Notes](mdk/README.md) befo
 
 ## Project Layout
 
-- `common`: shared Java code used by every supported target.
+- `common`: shared Java code used by supported targets other than the standalone 1.7.10 Forge project.
 - `<minecraft>/common`: version-specific shared code. Older versions use the LexForge Legacy toolchain; 1.21+ and 26.x use NeoForm through NeoForge ModDev.
 - `<minecraft>/fabric`: Fabric loader project.
 - `<minecraft>/forge`: LexForge loader project. ForgeGradle 7+ targets use `lexforge-*` conventions; older targets use `lexforge-legacy-*` conventions.
 - `<minecraft>/neo`: NeoForge loader project.
+- `1.7.10/forge`: standalone Forge project built with GTNHGradle. Unlike the other loader projects, it does not consume a matching `1.7.10/common` project.
 - `src/config`: config-related common code that is packaged into the jar but kept out of the default main source set.
 - `src/configClient`: client-only config screen helpers for loaders that expose a config UI.
 - `buildSrc`: convention plugins that define loader-specific Gradle behavior.
@@ -40,7 +46,7 @@ LLM agents and automation should also read [MDK Agent Notes](mdk/README.md) befo
 
 Arrows point from shared code to the projects that consume it. The available
 loader projects vary by Minecraft version, as shown in the supported platform
-table above.
+table above. The standalone 1.7.10 Forge project is not part of this graph.
 
 <img alt="Project dependency graph" src="assets/project-dependencies.png" />
 
@@ -73,7 +79,7 @@ Before opening or importing the project in IntelliJ IDEA or Gradle, trim `settin
    [Receiving Upstream Updates](#receiving-upstream-updates) before regular development.
 3. Edit `settings.gradle.kts` and comment out unused `include(...)` lines to reduce Gradle configuration time and cache usage.
 4. Edit `gradle.properties` for your mod id, name, group, license, authors, URLs, and Fabric entry points, and edit `version.txt` for your mod version.
-5. Rename ALL Java package names (including those in the shared configuration system) to avoid conflicts with other mods. Update `Constants`, entry points, mixin config names, and language assets from `examplemod` to your mod id.
+5. Rename ALL Java package names (including those in the shared configuration system) to avoid conflicts with other mods. Update `Constants`, entry points, mixin config names, refmap names, and language assets from `examplemod` to your mod id.
 6. Create a root `README.md` and `LICENSE` for your mod. Keep `docs/*.md` unchanged if you want future template updates to merge cleanly.
 
 ## Generated Metadata
@@ -82,14 +88,19 @@ Fabric `fabric.mod.json` files are generated from shared values in `gradle.prope
 
 Each `<minecraft>/fabric/src/main/templates/fabric.mod.json` file is a small override JSON. Values written there are merged over the generated defaults, so use it for target-specific metadata or extra dependencies without duplicating the common metadata. Nested objects such as `depends` are merged recursively.
 
+The standalone 1.7.10 Forge project uses `1.7.10/forge/src/main/resources/mcmod.info`. Its build maps the shared root mod metadata into that file through GTNHGradle.
+
 ## Requirements
 
+- All Fabric targets require Fabric Loader 0.19.5 or newer.
 - JDK 25 is recommended for configuring Gradle and matches the GitHub Actions build environment.
+- On Linux and Apple silicon macOS, `nix develop` provides JDK 25 and the repository development tools.
 - Gradle downloads the toolchain needed by each Minecraft version through Foojay Toolchain Resolver.
-- Version targets currently compile with:
+- Version targets currently use these Java language and bytecode levels:
+  - Java 8: `1.7.10`
   - Java 17: `common`, `1.18.2`, `1.19.2`, `1.20.1`
   - Java 21: `1.21.1`, `1.21.8`, `1.21.11`
-  - Java 25: `26.1`, `26.1.2`
+  - Java 25: `26.1`, `26.1.2`, `26.2`, `26.3`
 
 ## Building
 
@@ -108,17 +119,26 @@ On Windows:
 Build a specific platform:
 
 ```sh
+./gradlew :1.7.10-forge:build
 ./gradlew :26.1.2-fabric:build
 ./gradlew :26.1.2-neo:build
 ```
 
 Artifacts are written under each configured project directory, such as `26.1.2/fabric/build/libs/`. Additional runtime-only mod jars declared through `ciRuntimeMods` are collected under that project directory's `build/ciRuntimeMods/` for CI.
 
+Each loader convention declares its platform identity and the Gradle tasks that
+produce its release artifacts through `platformArtifacts`. The generated CI
+matrix records the actual archive file names from those tasks. A configured
+sources task makes its sources jar a required release artifact; omit the
+sources task declaration for a platform that deliberately does not generate
+one.
+
 ## Running
 
 Run a client:
 
 ```sh
+./gradlew :1.7.10-forge:runClient
 ./gradlew :26.1.2-fabric:runClient
 ./gradlew :26.1.2-neo:runClient
 ```
@@ -126,6 +146,7 @@ Run a client:
 Run a server:
 
 ```sh
+./gradlew :1.7.10-forge:runServer
 ./gradlew :26.1.2-fabric:runServer
 ./gradlew :26.1.2-neo:runServer
 ```
@@ -150,20 +171,54 @@ dependencies {
 }
 ```
 
-Choose the dependency configuration by what needs the dependency:
+Choose compile and local runtime configurations by target:
 
-| Need | Fabric 1.21.11 and older | Fabric 26.1 and newer | LexForge Legacy | LexForge | NeoForge |
-|------|---------------------------|------------------------|-----------------|----------|----------|
-| Code imports dependency classes | `modImplementation(...)` | `implementation(...)` | `implementation(...)` | `implementation(...)` | `implementation(...)` |
-| Local `runClient` / `runServer` only | `modRuntimeOnly(...)` | `runtimeOnly(...)` | `modRuntimeOnly(...)` | `runtimeOnly(...)` | `runtimeOnly(...)` |
-| GitHub Actions runtime test must install the jar | `ciRuntimeMods(...)` | `ciRuntimeMods(...)` | `ciRuntimeMods(...)` | `ciRuntimeMods(...)` | `ciRuntimeMods(...)` |
-| Code imports it and CI must install it | compile dependency plus `ciRuntimeMods(...)` | compile dependency plus `ciRuntimeMods(...)` | compile dependency plus `ciRuntimeMods(...)` | compile dependency plus `ciRuntimeMods(...)` | compile dependency plus `ciRuntimeMods(...)` |
+| Target | Code imports dependency classes | Local `runClient` / `runServer` only |
+|--------|---------------------------------|----------------------------------------|
+| Fabric 1.21.11 and older | `modImplementation(...)` | `modRuntimeOnly(...)` |
+| LexForge Legacy | `implementation(...)` | `modRuntimeOnly(...)` |
+| Fabric 26.1 and newer, LexForge, NeoForge | `implementation(...)` | `runtimeOnly(...)` |
+
+CI runtime staging is the same for every target. Use `ciRuntimeMods(...)` when
+the GitHub Actions runtime test must install the jar. If the code also imports
+the dependency, combine it with the compile dependency from the table above.
 
 `ciRuntimeMods` does not affect local `runClient` / `runServer` classpaths. It only stages direct jar
 files into each configured project directory's `build/ciRuntimeMods` for the GitHub Actions runtime
 test. Production loader metadata is also separate: add Fabric `depends`,
 LexForge `mods.toml` dependencies, or NeoForge `neoforge.mods.toml`
 dependencies only when users must install the dependency with the released mod.
+
+### Minecraft 1.7.10 Dependencies
+
+The GTNHGradle-backed 1.7.10 project keeps dependency declarations in
+`1.7.10/forge/dependencies.gradle` and additional repositories in
+`1.7.10/forge/repositories.gradle`. Use the configurations documented in
+`dependencies.gradle`; for example, use `devOnlyNonPublishable` for a dependency
+needed at compile time and in local runs without publishing it as a Maven
+dependency, or `runtimeOnlyNonPublishable` for a local runtime-only dependency.
+Keep target, Forge, mapping, and GTNHGradle options in
+`1.7.10/forge/gradle.properties`.
+
+## Resource Precedence
+
+When resources have the same relative path, the loader project takes precedence
+over version-specific common, which takes precedence over root common:
+`platform > versioned-common > root-common`. Within each project, the order is
+`configClient > client > config > main`; only enabled source sets participate.
+Project precedence is applied first, so a platform `main` resource also overrides
+a root-common `config` resource. The selected file replaces the whole resource;
+JSON contents are not merged.
+
+The same selection applies to distribution jars, resources in sources jars, and
+development runs such as `runClient`, `runServer`, and data generation. Generated
+resources and loader metadata participate after resource processing. Development
+runs use a separate staged mod directory, leaving compilation outputs intact.
+The standalone 1.7.10 Forge project does not use the shared resource composition.
+
+If you previously ran a ForgeGradle 7 target with the older conventions, run
+`./gradlew clean` once to remove shared files that those conventions copied into
+compilation outputs.
 
 ## Configuration System
 
@@ -240,6 +295,22 @@ These conventions wire the `config` and `configClient` outputs into the jar and 
 
 Fabric 1.18.2-1.19.2 uses the archived `net.minecraftforge:forgeconfigapiport-fabric` artifact, which has no separate common artifact. Keep `VersionedConfigSpec` and other Forge Config API Port bindings in the Fabric project's `src/config`; `fabric-legacy-config-conventions` consumes the neutral declarations from root `common` and treats `<minecraft>/common/src/config` as optional. Do not apply it together with `fabric-config-conventions`.
 
+The config spec family is selected by Minecraft version, not by the loader that
+ultimately registers it:
+
+| Minecraft | Config-enabled platforms | Config spec family |
+|-----------|--------------------------|--------------------|
+| 1.18.2-1.19.2 | Fabric, LexForge Legacy | LexForge-style `ForgeConfigSpec` |
+| 1.20.1 | Fabric, LexForge Legacy | LexForge-style `ForgeConfigSpec` |
+| 1.21.1 | Fabric, LexForge, NeoForge | NeoForge-style `ModConfigSpec` |
+| 1.21.8-1.21.11 | Fabric, LexForge | NeoForge-style `ModConfigSpec` |
+| 26.x | Fabric, NeoForge | NeoForge-style `ModConfigSpec` |
+
+The standalone 1.7.10 Forge project does not use this shared config
+abstraction. On Fabric and modern LexForge, Forge Config API Port adapts the
+selected spec family to the target loader; it does not change which family
+`VersionedConfigSpec` builds.
+
 The builder supports primitive values, ranged numbers, strings, lists, enums,
 and nested sections. Consecutive `comment(...)` calls are joined with newlines
 and applied to the next entry or category. Use `translation(...)` to assign an
@@ -262,47 +333,57 @@ import java.util.List;
 public final class ServerConfig {
     private static final ConfigEntryBuilder BUILDER = new ConfigEntryBuilder();
 
-    public static final ConfigEntry.BooleanEntry ENABLE_FEATURE =
-            BUILDER.comment("Enable the main server feature.")
-                    .define("enableFeature", true);
+    public static final ConfigEntry.BooleanEntry ENABLE_FEATURE = BUILDER
+            .comment("Enable the main server feature.")
+            .define("enableFeature", true);
 
-    public static final ConfigEntry.IntEntry MAX_STORED_ITEMS =
-            BUILDER.comment("Maximum number of stored items.")
-                    .defineInRange("maxStoredItems", 64, 1, 4096);
+    public static final ConfigEntry.IntEntry MAX_STORED_ITEMS = BUILDER
+            .comment("Maximum number of stored items.")
+            .defineInRange("maxStoredItems", 64, 1, 4096);
 
-    public static final ConfigEntry.ListEntry<String> ALLOWED_ITEMS =
-            BUILDER.comment("Item ids accepted by the feature.")
-                    .defineList(
-                            "allowedItems",
-                            List.of("minecraft:stone"),
-                            () -> "minecraft:stone",
-                            value -> value instanceof String);
+    public static final ConfigEntry.ListEntry<String> ALLOWED_ITEMS = BUILDER
+            .comment("Item ids accepted by the feature.")
+            .defineList(
+                    "allowedItems",
+                    List.of("minecraft:stone"),
+                    () -> "minecraft:stone",
+                    value -> value instanceof String
+            );
 
-    public static final ConfigEntries ADVANCED =
-            BUILDER.comment("Advanced server settings.")
-                    .category("advanced", Advanced.ENTRIES);
+    public static final ConfigEntry.ListEntry<String> EXCLUDED_ITEMS = BUILDER
+            .comment("Item ids excluded from the feature (may be empty).")
+            .defineListAllowEmpty(
+                    "excludedItems",
+                    List.of(),
+                    () -> "minecraft:stone",
+                    value -> value instanceof String
+            );
+
+    public static final ConfigEntries ADVANCED = BUILDER
+            .comment("Advanced server settings.")
+            .category("advanced", Advanced.ENTRIES);
 
     public static final class Advanced {
         private static final ConfigEntryBuilder BUILDER = new ConfigEntryBuilder();
 
-        public static final ConfigEntry.BooleanEntry ENABLE_DEBUG_LOG =
-                BUILDER.comment("Enable additional debug logging.")
-                        .define("enableDebugLog", false);
+        public static final ConfigEntry.BooleanEntry ENABLE_DEBUG_LOG = BUILDER
+                .comment("Enable additional debug logging.")
+                .define("enableDebugLog", false);
 
-        public static final ConfigEntry.DoubleEntry SPAWN_RATE_MULTIPLIER =
-                BUILDER.comment("Multiplier applied to spawn rate.")
-                        .defineInRange("spawnRateMultiplier", 1.0D, 0.0D, 10.0D);
+        public static final ConfigEntry.DoubleEntry SPAWN_RATE_MULTIPLIER = BUILDER
+                .comment("Multiplier applied to spawn rate.")
+                .defineInRange("spawnRateMultiplier", 1.0D, 0.0D, 10.0D);
 
-        public static final ConfigEntries PERFORMANCE =
-                BUILDER.comment("Performance tuning.")
-                        .category("performance", Performance.ENTRIES);
+        public static final ConfigEntries PERFORMANCE = BUILDER
+                .comment("Performance tuning.")
+                .category("performance", Performance.ENTRIES);
 
         public static final class Performance {
             private static final ConfigEntryBuilder BUILDER = new ConfigEntryBuilder();
 
-            public static final ConfigEntry.IntEntry CACHE_SIZE =
-                    BUILDER.comment("Maximum cache size.")
-                            .defineInRange("cacheSize", 256, 0, 8192);
+            public static final ConfigEntry.IntEntry CACHE_SIZE = BUILDER
+                    .comment("Maximum cache size.")
+                    .defineInRange("cacheSize", 256, 0, 8192);
 
             public static final ConfigEntries ENTRIES = BUILDER.build();
         }
@@ -320,6 +401,7 @@ This produces a structure like:
 enableFeature = true
 maxStoredItems = 64
 allowedItems = ["minecraft:stone"]
+excludedItems = []
 
 [advanced]
 enableDebugLog = false
@@ -334,7 +416,7 @@ Expose config files through `ConfigDeclaration` in `ModConfigs`:
 ```java
 public final class ModConfigs {
     public static final ConfigDeclaration SERVER =
-            ConfigDeclaration.of(ConfigSide.SERVER, ServerConfig.ENTRIES);
+            ConfigDeclaration.of(ConfigSide.SYNCED, ServerConfig.ENTRIES);
     public static final ConfigDeclaration CLIENT =
             ConfigDeclaration.of(ConfigSide.CLIENT, ClientConfig.ENTRIES, "examplemod-client-special.toml");
 
@@ -350,7 +432,9 @@ if (ServerConfig.ENABLE_FEATURE.getAsBoolean()) {
 }
 ```
 
-`ConfigSide.SERVER`, `ConfigSide.CLIENT`, and `ConfigSide.COMMON` are mapped to the loader-specific config type by each platform. Use `SERVER` for world/server-owned gameplay rules and balance values, `CLIENT` for local preferences such as rendering or UI options, and `COMMON` for installation-wide defaults that both physical sides load independently. The optional file name is passed through to the loader API; omit it to use the loader default.
+`ConfigSide.SYNCED`, `ConfigSide.CLIENT`, and `ConfigSide.LOCAL` are mapped to the loader-specific config type by each platform. Use `SYNCED` for world/server-owned gameplay rules and balance values, `CLIENT` for local preferences such as rendering or UI options, and `LOCAL` for installation-wide defaults that both physical sides load independently. The optional file name is passed through to the loader API; omit it to use the loader default.
+
+`SYNCED` values are sent to connected clients; never store secrets in them. The names `LOCAL` and `SYNCED` replace `COMMON` and `SERVER`. Loader mappings, config file locations, default file names, and synchronization behavior remain unchanged for the current targets.
 
 The common config declarations are loader-neutral. Each platform provides the dependency and registrar needed for its target, plus optional client-side helpers when it exposes a config screen:
 
@@ -358,7 +442,7 @@ The common config declarations are loader-neutral. Each platform provides the de
 |------------------------|-------------------------------------------------------|--------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | NeoForge platforms     | NeoForge config API from the loader                   | `ModContainer#registerConfig`                    | none; the config screen is provided by NeoForge directly                                                                                                 |
 | LexForge Legacy platforms | Forge config API from the loader                   | `ModLoadingContext` / `FMLJavaModLoadingContext` | [Configured](https://www.curseforge.com/minecraft/mc-mods/configured) or [Forge Config Screens](https://modrinth.com/mod/forge-config-screens)           |
-| LexForge platforms     | Forge Config API Port                                | Forge Config API Port registry                   | none bundled                                                                                                                                            |
+| LexForge platforms     | Forge Config API Port                                | Forge Config API Port registry                   | none; Forge Config API Port does not bundle a screen, and Configured does not recognize its NeoForge-style specs                                        |
 | Fabric platforms       | Forge Config API Port, declared per Minecraft version | Forge Config API Port registry                   | [ModMenu](https://modrinth.com/mod/modmenu/) for the mod list entry; [Forge Config Screens](https://modrinth.com/mod/forge-config-screens) on <=mc1.20.1 |
 
 Because of this, the same `ConfigDeclaration` list can be shared from `common`, extended by a version-specific common project, and then bound by each platform to the dependency it actually runs with.
@@ -393,7 +477,7 @@ PlatformConfigRegistrar.registerAll(modContainer, VersionedConfigSpec.bindAll(co
 
 ## GitHub Actions
 
-The build workflow detects subprojects from `settings.gradle.kts`, builds each one independently, uploads loader artifacts, runs the available server or game-test smoke checks, verifies the `runServer` shutdown log when that smoke test is used, and then launches a headless client runtime test with the produced jars. Note: Fabric Game Tests are configured through Fabric Loom and run as part of the Fabric `build` task.
+The build workflow detects subprojects from `settings.gradle.kts`, builds each one independently, uploads loader artifacts, runs the available server or game-test smoke checks, verifies the `runServer` shutdown log when that smoke test is used, and then launches a headless client runtime test with the produced jars. Most loader projects require a matching `<minecraft>-common` project; the standalone `1.7.10-forge` project opts out with `ciRequiresCommon=false`. Note: Fabric Game Tests are configured through Fabric Loom and run as part of the Fabric `build` task.
 
 ### Release CI
 
@@ -425,6 +509,108 @@ are ready. Release notes include breaking changes, `feat`, `fix`, and `perf`
 commits. Template maintenance commits with the `mdk` type and other commit
 types are omitted.
 
+### CurseForge And Modrinth Publishing
+
+The separate `Publish` workflow copies the jars and release notes from an
+existing GitHub Release to CurseForge, Modrinth, or both. It is a dry run by
+default and can publish all platform projects or a comma-separated subset such
+as `1.20.1-fabric,1.21.1-neo`.
+
+Before publishing:
+
+```kotlin
+modPublishing {
+    curseForge {
+        projectId.set("123456")
+        client.set(true)
+        server.set(true)
+    }
+    modrinth {
+        projectId.set("project-slug")
+        environment.set(CLIENT_AND_SERVER)
+    }
+}
+```
+
+1. In the root `build.gradle.kts` `modPublishing` block, uncomment and fill the
+   `projectId` for each destination service you plan to select.
+2. For each selected service, review CurseForge's `client` and `server` flags
+   or Modrinth's typed `environment` value in the same block. These describe
+   where the mod can be installed; they cannot be inferred reliably from loader
+   build settings. In particular, Modrinth distinguishes `CLIENT_AND_SERVER`
+   (required on both sides) from `CLIENT_OR_SERVER` (installable on either side
+   independently).
+3. For a non-dry-run publish, add the [GitHub Actions repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#creating-secrets-for-a-repository)
+   required by each selected service: `CURSEFORGE_TOKEN` and/or
+   `MODRINTH_TOKEN`.
+4. Create a GitHub Release with the `Release` workflow before running
+   `Publish` for its tag.
+
+To run the Publish workflow:
+
+1. Open **Actions** > **Publish** > **Run workflow** on GitHub.
+2. Select the target GitHub Release tag from **Use workflow from**. Do not
+   select a branch.
+3. Choose the destination services and other publishing options, then run the
+   workflow.
+
+Artifact names, Minecraft versions, loader names, Java versions, optional
+sources jars, and convention-provided publishing dependencies are derived from
+each project's `platformArtifacts` metadata. `fabric-api-conventions` registers
+Fabric API, while the Fabric and modern LexForge config conventions register
+Forge Config API Port.
+
+Publishing dependencies are CurseForge and Modrinth project-page relations.
+They do not configure Gradle dependencies, runtime installation, or loader
+metadata; configure those separately as described in [Dependencies](#dependencies).
+
+Declare relations under `platformArtifacts` at the top level of each affected
+platform subproject's `build.gradle.kts`. Platform convention plugins create the
+extension automatically; in the 1.7.10 project, place the block after
+`configurePlatformArtifacts`.
+
+Pass one slug when both services use the same value. Use a configuration block
+when the slugs differ or the relation applies to only one service:
+
+```kotlin
+import net.meatwo310.mdk.build.platformArtifacts
+
+platformArtifacts {
+    publishingDependencies {
+        required("same-slug-on-both-services")
+        optional {
+            curseForge = "dependency-curseforge-slug"
+            modrinth = "dependency-modrinth-slug"
+        }
+        required {
+            modrinth = "modrinth-only-dependency"
+        }
+    }
+}
+```
+
+Available relation types are `required`, `optional`, `incompatible`, and
+`embedded`. `embedded` declares that the dependency is already included; it
+does not package the dependency into the artifact.
+
+To inspect one target locally without uploading, run:
+
+```sh
+./gradlew publishMods \
+  -PpublishGitHubRepository=owner/repository \
+  -PpublishTag=v1.0.0 \
+  -PpublishProjects=1.21.1-fabric \
+  -PpublishDestination=modrinth \
+  -PpublishDryRun=true
+```
+
+Public GitHub Releases need no additional authentication. Set `GITHUB_TOKEN`
+when downloading from a private repository or when authenticated API access is
+otherwise required.
+
+Use a checkout whose `version.txt` and enabled projects match the selected
+release. Dry-run reports are written under `build/publishMods/`.
+
 ## Receiving Upstream Updates
 
 Repositories created with GitHub's **Use this template** button do not share Git
@@ -432,7 +618,7 @@ history with this template repository. If you want to keep receiving upstream
 template updates, connect the matching upstream template commit to your
 downstream history before you start regular development.
 
-Add this template repository as an upstream remote:
+Add this template repository as an `upstream` remote:
 
 ```sh
 git remote add upstream https://github.com/Meatwo310/custom-mdk.git

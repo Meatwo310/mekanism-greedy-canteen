@@ -1,5 +1,4 @@
 import net.meatwo310.mdk.build.*
-import org.gradle.api.file.DuplicatesStrategy
 
 plugins {
     `java-library`
@@ -29,6 +28,7 @@ val commonProject = ":$minecraftVersion-common"
 val sharedCommonProject = ":common"
 evaluationDependsOn(sharedCommonProject)
 configureCiRuntimeMods()
+configurePlatformArtifacts(loader = "forge", javaVersion = 17, sourcesJarTaskName = "sourcesJar")
 
 dependencies {
     implementation(project(commonProject))
@@ -51,10 +51,16 @@ java.toolchain {
     vendor = JvmVendorSpec.JETBRAINS
 }
 
+java {
+    withSourcesJar()
+}
+
 configurations {
     val localRuntime = create("localRuntime")
     runtimeClasspath.get().extendsFrom(localRuntime)
 }
+
+val developmentSourceSet = developmentModSourceSet()
 
 legacyForge {
     version = forgeFullVersion
@@ -103,9 +109,7 @@ legacyForge {
 
     mods {
         create(modId) {
-            sourceSet(sourceSets.main.get())
-            sourceSet(project(commonProject).sourceSets.main.get())
-            sourceSet(project(sharedCommonProject).sourceSets.main.get())
+            sourceSet(developmentSourceSet)
         }
     }
 }
@@ -160,9 +164,15 @@ val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata"
 sourceSets.main.get().resources.srcDir(generateModMetadata)
 legacyForge.ideSyncTask(generateModMetadata)
 
+tasks.named("sourcesJar") {
+    dependsOn(generateModMetadata)
+}
+
+includeSourceSetArtifacts(
+    project(commonProject).sourceSets.main.get(),
+    project(sharedCommonProject).sourceSets.main.get(),
+)
+
 tasks.jar {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from(project(commonProject).sourceSets.main.get().output)
-    from(project(sharedCommonProject).sourceSets.main.get().output)
     manifest.attributes(mapOf("MixinConfigs" to "$modId.mixins.json"))
 }
