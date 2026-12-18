@@ -1,3 +1,4 @@
+import net.meatwo310.mdk.build.platformArtifacts
 import net.meatwo310.mdk.build.req
 
 plugins {
@@ -27,4 +28,10 @@ dependencies {
 
     modRuntimeOnly(libs.configured, req(configuredVersion))
     modRuntimeOnly("maven.modrinth:appleskin:$appleskinVersion")
+}
+
+platformArtifacts {
+    publishingDependencies {
+        required("mekanism")
+    }
 }

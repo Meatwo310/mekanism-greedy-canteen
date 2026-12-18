@@ -14,12 +14,12 @@ plugins {
 
 modPublishing {
     curseForge {
-        // projectId.set("123456")
+        projectId.set("1339167")
         client.set(true)
         server.set(true)
     }
     modrinth {
-        // projectId.set("xxxxxxxx")
+        projectId.set("2LNHcqtw")
         environment.set(CLIENT_AND_SERVER)
     }
 }

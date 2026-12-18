@@ -1,3 +1,5 @@
+import net.meatwo310.mdk.build.platformArtifacts
+
 plugins {
     id("neoforge-mod-conventions")
     id("neoforge-config-conventions")
@@ -14,4 +16,10 @@ dependencies {
     // MixinExtras is bundled with NeoForge, so it is neither declared nor jar-in-jar'd here.
 
     "localRuntime"("maven.modrinth:appleskin:$appleskinVersion")
+}
+
+platformArtifacts {
+    publishingDependencies {
+        required("mekanism")
+    }
 }
