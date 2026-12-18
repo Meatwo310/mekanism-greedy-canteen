@@ -3,7 +3,13 @@
   "minVersion": "0.8",
   "package": "net.meatwo310.greedycanteen.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixinextras": {
+    "minVersion": "0.5.0"
+  },
+  "mixins": [
+    "mekanism.ItemCanteenMixin",
+    "mekanism.ModuleNutritionalInjectionUnitMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },
