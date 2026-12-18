@@ -25,7 +25,7 @@ import java.util.Set;
  * Lines are inserted right after an anchor line identified by its translation key, so the position does not depend on
  * how many lines Mekanism adds before it. If the anchor cannot be found, the lines are appended instead.
  */
-@EventBusSubscriber(modid = Constants.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = Constants.MODID, value = Dist.CLIENT)
 public final class TooltipHandler {
     private TooltipHandler() {}
 
