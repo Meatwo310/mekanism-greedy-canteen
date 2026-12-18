@@ -33,13 +33,13 @@ fun includeMc(minecraftVersion: String, kind: String) {
 // includeMc("1.7.10", "forge")
 
 /// 1.18.2 ///
-// includeMc("1.18.2", "common")
-// includeMc("1.18.2", "forge")
+includeMc("1.18.2", "common")
+includeMc("1.18.2", "forge")
 // includeMc("1.18.2", "fabric")
 
 /// 1.19.2 ///
-// includeMc("1.19.2", "common")
-// includeMc("1.19.2", "forge")
+includeMc("1.19.2", "common")
+includeMc("1.19.2", "forge")
 // includeMc("1.19.2", "fabric")
 
 /// 1.20.1 ///

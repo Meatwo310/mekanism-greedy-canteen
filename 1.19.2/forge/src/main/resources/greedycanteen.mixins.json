@@ -4,7 +4,13 @@
   "package": "net.meatwo310.greedycanteen.mixin",
   "refmap": "greedycanteen.refmap.json",
   "compatibilityLevel": "JAVA_17",
-  "mixins": [],
+  "mixinextras": {
+    "minVersion": "0.5.5"
+  },
+  "mixins": [
+    "mekanism.ItemCanteenMixin",
+    "mekanism.ModuleNutritionalInjectionUnitMixin"
+  ],
   "client": [],
   "server": [],
   "injectors": {
